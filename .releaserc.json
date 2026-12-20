@@ -51,6 +51,10 @@
           {
             "path": "tabpro-app/target/tabpro_*_all.deb",
             "label": "tabpro_${nextRelease.version}_all.deb"
+          },
+          {
+            "path": "tabpro-app/target/tabpro-app-*.jar",
+            "label": "tabpro-app-${nextRelease.version}.jar"
           }
         ]
       }

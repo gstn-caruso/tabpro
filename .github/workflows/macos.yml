@@ -1,0 +1,139 @@
+name: macOS universal package
+
+on:
+  workflow_call:
+    inputs:
+      release-tag:
+        description: Release tag to build packages for; empty for CI validation
+        type: string
+        default: ''
+
+jobs:
+  image:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+            java-arch: x64
+          - runner: macos-15
+            arch: arm64
+            java-arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release-tag || github.sha }}
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          architecture: ${{ matrix.java-arch }}
+
+      - name: Cache the Maven repository
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Build application
+        run: mvn -B -pl tabpro-app -am package
+
+      - name: Build native app image
+        run: bash scripts/package-macos.sh image
+
+      - name: Store native app image
+        uses: actions/upload-artifact@v6
+        with:
+          name: tabpro-macos-image-${{ matrix.arch }}${{ inputs.release-tag && format('-{0}', inputs.release-tag) || '' }}
+          path: tabpro-app/target/macos/${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  package:
+    needs: image
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release-tag || github.sha }}
+
+      - name: Download Intel app image
+        uses: actions/download-artifact@v7
+        with:
+          name: tabpro-macos-image-x86_64${{ inputs.release-tag && format('-{0}', inputs.release-tag) || '' }}
+          path: tabpro-app/target/macos
+
+      - name: Download Apple Silicon app image
+        uses: actions/download-artifact@v7
+        with:
+          name: tabpro-macos-image-arm64${{ inputs.release-tag && format('-{0}', inputs.release-tag) || '' }}
+          path: tabpro-app/target/macos
+
+      - name: Build universal disk image
+        run: bash scripts/package-macos.sh universal
+
+      - name: Store macOS package
+        uses: actions/upload-artifact@v6
+        with:
+          name: tabpro-macos-universal${{ inputs.release-tag && format('-{0}', inputs.release-tag) || '' }}
+          path: tabpro-app/target/macos/dist/*.dmg
+          if-no-files-found: error
+
+  smoke-test:
+    needs: package
+    strategy:
+      matrix:
+        runner: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Download universal disk image
+        uses: actions/download-artifact@v7
+        with:
+          name: tabpro-macos-universal${{ inputs.release-tag && format('-{0}', inputs.release-tag) || '' }}
+          path: dist
+
+      - name: Mount and test the macOS application
+        shell: bash
+        run: |
+          mountpoint="$RUNNER_TEMP/tabpro volume"
+          install_dir="$RUNNER_TEMP/tabpro installed"
+          mkdir -p "$mountpoint" "$install_dir"
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$mountpoint"
+          trap 'hdiutil detach "$mountpoint"' EXIT
+          ditto "$mountpoint/tabpro.app" "$install_dir/tabpro.app"
+          hdiutil detach "$mountpoint"
+          trap - EXIT
+
+          app="$install_dir/tabpro.app"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/tabpro"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/tabpro" > "$RUNNER_TEMP/tabpro.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/tabpro.log"' EXIT
+
+          # Verify that the GUI opens on this architecture without a system JDK.
+          cat > "$RUNNER_TEMP/window.swift" <<'SWIFT'
+          import CoreGraphics
+          import Darwin
+          import Foundation
+
+          let pid = Int32(CommandLine.arguments[1])!
+          let deadline = Date().addingTimeInterval(45)
+          while Date() < deadline && kill(pid, 0) == 0 {
+              let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+              if windows.contains(where: {
+                  ($0[kCGWindowOwnerPID as String] as? Int32) == pid &&
+                  ($0[kCGWindowLayer as String] as? Int) == 0
+              }) {
+                  exit(0)
+              }
+              Thread.sleep(forTimeInterval: 1)
+          }
+          fputs("tabpro did not open its main window\n", stderr)
+          exit(1)
+          SWIFT
+          swift "$RUNNER_TEMP/window.swift" "$pid"

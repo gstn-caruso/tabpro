@@ -9,8 +9,9 @@ play.
 tabpro is modeled on Guitar Pro 5.2: the same toolbar layout, the effects bar
 under the score, and the same keyboard shortcuts. It opens Guitar Pro,
 TablEdit and PowerTab files, runs anywhere Java 25 does (with packages for
-Windows, Debian and Ubuntu), and ships in English and Spanish.
+Windows, macOS, Debian and Ubuntu), and ships in English and Spanish.
 
+- [User manual](https://gstn-caruso.github.io/tabpro/) · [Manual en español](https://gstn-caruso.github.io/tabpro/es/)
 - [Features](#features)
 - [File formats](#file-formats)
 - [Installation](#installation)
@@ -198,6 +199,11 @@ run it. It installs tabpro for your user, with Start menu and desktop shortcuts.
 For a portable copy, download `windows-x64.zip`, extract it and open
 `tabpro/tabpro.exe`. Both packages include Java 25.
 
+**macOS (Intel and Apple Silicon):** download `macos-universal.dmg` from the
+[latest release](https://github.com/gstn-caruso/tabpro/releases/latest), open it
+and drag `tabpro.app` into Applications. The package includes Java 25 for both
+architectures. The application is ad-hoc signed and has no Apple notarization.
+
 **Debian and Ubuntu:** download the `.deb` from the
 [latest release](https://github.com/gstn-caruso/tabpro/releases/latest) and
 install it:
@@ -211,11 +217,12 @@ tabpro shows up in the applications menu and opens `.tabpro`, `.gp3`, `.gp4`,
 `.gp5` and `.gtp` files from your file manager. It needs a Java 25 runtime
 with desktop support (`openjdk-25-jre`); the headless runtime is not enough.
 
-**Other systems:** [build from source](#building-from-source) and run the jar
-with Java 25:
+**Other systems:** download the executable `.jar` from the
+[latest release](https://github.com/gstn-caruso/tabpro/releases/latest) and run
+it with Java 25:
 
 ```sh
-java -jar tabpro-app/target/tabpro-app-0.66.1.jar [file]
+java -jar tabpro-app-0.66.1.jar [file]
 ```
 
 ## Keyboard shortcuts
@@ -272,6 +279,12 @@ portable archive, including the Java runtime:
 ```
 
 The packages are written to `tabpro-app/target/windows/dist/`.
+
+On macOS, build with the native JDK 25 on an Intel Mac and an Apple Silicon Mac,
+then run `bash scripts/package-macos.sh image` on each. Copy the resulting
+`x86_64.tar.gz` and `arm64.tar.gz` into `tabpro-app/target/macos/` on one Mac
+and run `bash scripts/package-macos.sh universal` to create the universal DMG
+in `tabpro-app/target/macos/dist/`. This requires the Xcode command line tools.
 
 tabpro is written in Java 25 with Swing and FlatLaf, with icons from
 [Tabler Icons](https://tabler.io/icons) and music symbols from the

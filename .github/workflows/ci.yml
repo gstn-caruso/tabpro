@@ -46,8 +46,13 @@ jobs:
     permissions:
       contents: read
 
+  build-macos:
+    uses: ./.github/workflows/macos.yml
+    permissions:
+      contents: read
+
   release:
-    needs: [build, build-windows]
+    needs: [build, build-windows, build-macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
@@ -98,6 +103,56 @@ jobs:
     if: needs.release.outputs.version != ''
     uses: ./.github/workflows/windows.yml
     permissions:
-      contents: write
+      contents: read
     with:
       release-tag: v${{ needs.release.outputs.version }}
+
+  release-macos:
+    needs: release
+    if: needs.release.outputs.version != ''
+    uses: ./.github/workflows/macos.yml
+    permissions:
+      contents: read
+    with:
+      release-tag: v${{ needs.release.outputs.version }}
+
+  publish:
+    needs: [release, release-windows, release-macos]
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows packages
+        uses: actions/download-artifact@v7
+        with:
+          name: tabpro-windows-x64-v${{ needs.release.outputs.version }}
+          path: dist
+
+      - name: Download macOS package
+        uses: actions/download-artifact@v7
+        with:
+          name: tabpro-macos-universal-v${{ needs.release.outputs.version }}
+          path: dist
+
+      # Immutable releases must stay in draft until every asset is attached.
+      - name: Attach packages and publish the completed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          gh release upload "v$VERSION" \
+            "dist/tabpro_${VERSION}_windows-x64.exe" \
+            "dist/tabpro_${VERSION}_windows-x64.zip" \
+            "dist/tabpro_${VERSION}_macos-universal.dmg" --clobber
+          assets=$(gh release view "v$VERSION" --json assets --jq '.assets[].name')
+          for asset in "tabpro_${VERSION}_all.deb" "tabpro-app-${VERSION}.jar" \
+            "tabpro_${VERSION}_windows-x64.exe" "tabpro_${VERSION}_windows-x64.zip" \
+            "tabpro_${VERSION}_macos-universal.dmg"; do
+            if ! grep -Fxq "$asset" <<< "$assets"; then
+              echo "Missing release asset: $asset" >&2
+              exit 1
+            fi
+          done
+          gh release edit "v$VERSION" --draft=false --latest
