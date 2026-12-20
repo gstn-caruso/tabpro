@@ -3,7 +3,7 @@
 # decided by commit-analyzer. Leaves the working tree with:
 #   - all poms (root and modules) at that version
 #   - version mentions in README updated
-#   - the .deb already built with that name
+#   - the .deb and executable jar built with the new version
 set -euo pipefail
 
 VERSION="$1"
@@ -19,9 +19,11 @@ sed -i \
   README.md
 
 mvn -B -pl tabpro-app -am package
+test -s "tabpro-app/target/tabpro_${VERSION}_all.deb"
+test -s "tabpro-app/target/tabpro-app-${VERSION}.jar"
 
-# Only set for a real release, after its version and Debian package are ready.
-# The dependent Windows job checks out this exact release tag.
+# Only set for a real release, after its version and assets are ready.
+# The dependent packaging jobs check out this exact release tag.
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
 fi
