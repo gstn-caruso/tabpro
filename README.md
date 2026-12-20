@@ -4,7 +4,7 @@ A free, open-source guitar tablature and score editor for Windows, macOS and Lin
 tabpro aims to feel familiar to **Guitar Pro 5** users, from the toolbar layout
 and effects bar to the keyboard shortcuts.
 
-[**Download tabpro**](https://github.com/gstn-caruso/tabpro/releases/latest) · [User manual](https://gstn-caruso.github.io/tabpro/) · [Manual en español](https://gstn-caruso.github.io/tabpro/es/)
+[**Download tabpro**](https://github.com/gstn-caruso/tabpro/releases/latest) · [Website](https://gstn-caruso.github.io/tabpro/) · [User manual](https://gstn-caruso.github.io/tabpro/manual.html) · [Manual en español](https://gstn-caruso.github.io/tabpro/es/manual.html)
 
 | Dark mode | Light mode |
 |:---:|:---:|
