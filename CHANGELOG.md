@@ -1,3 +1,9 @@
+## [0.67.0](https://github.com/gstn-caruso/tabpro/compare/v0.66.1...v0.67.0) (2026-12-20)
+
+### Features
+
+* **release:** publish universal macOS package and executable jar ([#251](https://github.com/gstn-caruso/tabpro/issues/251)) ([1b9bc65](https://github.com/gstn-caruso/tabpro/commit/1b9bc655d09d649f3d5c98297c4243cdf6c87557))
+
 ## [0.66.1](https://github.com/gstn-caruso/tabpro/compare/v0.66.0...v0.66.1) (2026-11-13)
 
 ### Bug Fixes
