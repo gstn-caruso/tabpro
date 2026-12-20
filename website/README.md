@@ -17,6 +17,28 @@ on a phone and desktop. The platform links use the project version in
 The Anton font is bundled under the SIL Open Font License in `docs/public/fonts/`.
 Platform and GitHub logos are from Simple Icons.
 
+## Search engines
+
+The build generates `sitemap.xml` from the English and Spanish pages. Each
+page includes its canonical URL and links to the corresponding translation.
+The two home pages describe tabpro using `SoftwareApplication` structured
+data. Keep both translations and their metadata current when editing pages.
+
+To enable [Google Search Console](https://search.google.com/search-console/):
+
+1. Add `https://gstn-caruso.github.io/tabpro/` as a **URL prefix** property.
+2. Choose **HTML tag** verification and copy the value of the `content`
+   attribute in the `google-site-verification` tag.
+3. In the repository's Settings → Secrets and variables → Actions → Variables,
+   create a repository variable named `GOOGLE_SITE_VERIFICATION` with that
+   value. The website build adds the verification tag to the homepage.
+4. Run the **User manual** workflow on `main`. After deployment, click
+   **Verify** in Search Console.
+5. Open Sitemaps and submit `sitemap.xml`. Use URL Inspection to request
+   indexing of the English and Spanish home pages.
+
+Leave the verification variable configured so Google can recheck ownership.
+
 ## Manual
 
 1. Document each new feature in the same pull request as the feature. Include a
