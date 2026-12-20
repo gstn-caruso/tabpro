@@ -11,6 +11,7 @@ under the score, and the same keyboard shortcuts. It opens Guitar Pro,
 TablEdit and PowerTab files, runs anywhere Java 25 does (with packages for
 Windows, Debian and Ubuntu), and ships in English and Spanish.
 
+- [User manual](https://gstn-caruso.github.io/tabpro/) · [Manual en español](https://gstn-caruso.github.io/tabpro/es/)
 - [Features](#features)
 - [File formats](#file-formats)
 - [Installation](#installation)
