@@ -109,7 +109,7 @@ jobs:
           trap - EXIT
 
           app="$install_dir/tabpro.app"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/tabpro"
+          lipo "$app/Contents/MacOS/tabpro" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$app"
           "$app/Contents/MacOS/tabpro" > "$RUNNER_TEMP/tabpro.log" 2>&1 &
           pid=$!

@@ -35,7 +35,7 @@ case "${1:-}" in
       --java-options '--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED' \
       --java-options '--enable-native-access=ALL-UNNAMED'
 
-    lipo -verify_arch "$arch" "$work/images/tabpro.app/Contents/MacOS/tabpro"
+    lipo "$work/images/tabpro.app/Contents/MacOS/tabpro" -verify_arch "$arch"
     # Tar preserves executable permissions, symlinks and the signed bundle.
     tar -czf "$macos/$arch.tar.gz" -C "$work/images" tabpro.app
     ;;
@@ -57,7 +57,7 @@ case "${1:-}" in
       native="$work/$arch/tabpro.app/Contents"
       runtime="$contents/PlugIns/runtime-$arch.jdk"
       ditto "$native/runtime" "$runtime"
-      lipo -verify_arch "$arch" "$runtime/Contents/Home/lib/server/libjvm.dylib"
+      lipo "$runtime/Contents/Home/lib/server/libjvm.dylib" -verify_arch "$arch"
       cp "$native/MacOS/tabpro" "$contents/MacOS/tabpro-$arch"
       # Each jpackage launcher reads the cfg named after its own executable.
       # $ROOTDIR is expanded by jpackage to the enclosing app bundle.
@@ -75,7 +75,7 @@ case "${1:-}" in
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$contents/Info.plist"
     clang -Wall -Wextra -Werror -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 \
       scripts/macos-launcher.c -o "$contents/MacOS/tabpro"
-    lipo -verify_arch arm64 x86_64 "$contents/MacOS/tabpro"
+    lipo "$contents/MacOS/tabpro" -verify_arch arm64 x86_64
     codesign --force --sign - "$app"
     codesign --verify --deep --strict "$app"
 
