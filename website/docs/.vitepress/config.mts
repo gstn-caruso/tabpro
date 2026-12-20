@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+
+const pom = readFileSync(new URL('../../../pom.xml', import.meta.url), 'utf8')
+const version = pom.match(/<version>(\d+\.\d+\.\d+)<\/version>/)?.[1]
+if (!version) throw new Error('Missing tabpro version in pom.xml')
 
 const repo = 'https://github.com/gstn-caruso/tabpro'
 const chapters = [
   ['Start here', 'Primeros pasos', [
-    ['', 'Introduction', 'Introducción'],
+    ['manual', 'Introduction', 'Introducción'],
     ['installation', 'Installation', 'Instalación'],
     ['interface', 'Interface', 'Interfaz']
   ]],
@@ -42,6 +47,8 @@ function navigation(es: boolean) {
 
 export default defineConfig({
   base: '/tabpro/',
+  vite: { define: { 'import.meta.env.TABPRO_VERSION': JSON.stringify(version) } },
+  head: [['link', { rel: 'icon', href: '/tabpro/tabpro.svg' }]],
   title: 'tabpro',
   description: 'User manual for the tabpro guitar tablature and score editor',
   locales: {
@@ -61,6 +68,7 @@ export default defineConfig({
     }
   },
   themeConfig: {
+    logo: '/tabpro.svg',
     socialLinks: [{ icon: 'github', link: repo }],
     search: {
       provider: 'local',
