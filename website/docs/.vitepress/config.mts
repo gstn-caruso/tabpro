@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vitepress'
+import { defineConfig, type HeadConfig } from 'vitepress'
 
 const pom = readFileSync(new URL('../../../pom.xml', import.meta.url), 'utf8')
 const version = pom.match(/<version>(\d+\.\d+\.\d+)<\/version>/)?.[1]
 if (!version) throw new Error('Missing tabpro version in pom.xml')
 
 const repo = 'https://github.com/gstn-caruso/tabpro'
+const base = '/tabpro/'
+const siteUrl = 'https://gstn-caruso.github.io' + base
+const verification = process.env.GOOGLE_SITE_VERIFICATION?.trim()
 const chapters = [
   ['Start here', 'Primeros pasos', [
     ['manual', 'Introduction', 'Introducción'],
@@ -46,9 +49,50 @@ function navigation(es: boolean) {
 }
 
 export default defineConfig({
-  base: '/tabpro/',
+  base,
+  sitemap: { hostname: siteUrl },
   vite: { define: { 'import.meta.env.TABPRO_VERSION': JSON.stringify(version) } },
   head: [['link', { rel: 'icon', href: '/tabpro/tabpro.svg' }]],
+  transformPageData(page) {
+    if (page.relativePath === '404.md') return
+
+    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
+    const englishPath = path.replace(/^es\//, '')
+    const url = siteUrl + path
+    const englishUrl = siteUrl + englishPath
+    const spanishUrl = siteUrl + 'es/' + englishPath
+    const head: HeadConfig[] = [
+      ['link', { rel: 'canonical', href: url }],
+      ['link', { rel: 'alternate', hreflang: 'en', href: englishUrl }],
+      ['link', { rel: 'alternate', hreflang: 'es', href: spanishUrl }],
+      ['link', { rel: 'alternate', hreflang: 'x-default', href: englishUrl }]
+    ]
+
+    if (englishPath === '') {
+      const software = {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        '@id': siteUrl + '#tabpro',
+        name: 'tabpro',
+        url,
+        description: page.description,
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: ['Windows', 'macOS', 'Linux'],
+        inLanguage: ['en', 'es'],
+        isAccessibleForFree: true,
+        license: repo + '/blob/main/LICENSE',
+        screenshot: siteUrl + 'screenshots/tabpro-dark.png',
+        sameAs: repo,
+        offers: { '@type': 'Offer', price: 0, url: repo + '/releases/latest' }
+      }
+      head.push(['script', { type: 'application/ld+json' }, JSON.stringify(software)])
+    }
+
+    if (path === '' && verification) {
+      head.push(['meta', { name: 'google-site-verification', content: verification }])
+    }
+    return { frontmatter: { ...page.frontmatter, head: [...(page.frontmatter.head ?? []), ...head] } }
+  },
   title: 'tabpro',
   description: 'User manual for the tabpro guitar tablature and score editor',
   locales: {
